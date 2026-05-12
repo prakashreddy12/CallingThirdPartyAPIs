@@ -5,6 +5,9 @@ import com.umang.productcatalogservice2704.dtos.ProductDTO;
 import com.umang.productcatalogservice2704.exceptions.ProductNotExistException;
 import com.umang.productcatalogservice2704.models.Product;
 import com.umang.productcatalogservice2704.services.IProductService;
+
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,8 +16,11 @@ import org.springframework.web.bind.annotation.*;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @RestController
+@RequestMapping("/oders")
 public class ProductController {
 
     /*
@@ -27,6 +33,7 @@ public class ProductController {
 
 
     @GetMapping("/products")
+    @CircuitBreaker(name = "productService", fallbackMethod  = "getAllAvailableProducts")
     public List<ProductDTO> getAllProducts() throws SQLException, ClassNotFoundException {
         List<Product> products = productService.getAllProducts();
         List<ProductDTO> productDTOS = new ArrayList<>();
@@ -37,6 +44,12 @@ public class ProductController {
         return productDTOS;
     }
 
+    public List<ProductDTO> getAllAvailableProducts(Exception e){
+    	return Stream.of(
+    			new ProductDTO(),
+    			new ProductDTO()
+    			).collect(Collectors.toList());
+    }
 
     @GetMapping("/products/{id}")
     public ResponseEntity<ProductDTO> getProductById(@PathVariable("id") Long id) throws ProductNotExistException {
