@@ -1,4 +1,4 @@
-package com.umang.productcatalogservice2704.models;
+package com.productcatalogservice.models;
 
 public enum State {
     ACTIVE,

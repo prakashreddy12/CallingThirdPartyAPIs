@@ -1,9 +1,10 @@
-package com.umang.productcatalogservice2704.services;
+package com.productcatalogservice.services;
 
-import com.umang.productcatalogservice2704.clients.FakestoreAPIClient;
-import com.umang.productcatalogservice2704.dtos.FakestoreProductDto;
-import com.umang.productcatalogservice2704.exceptions.ProductNotExistException;
-import com.umang.productcatalogservice2704.models.Product;
+import com.productcatalogservice.clients.FakestoreAPIClient;
+import com.productcatalogservice.dtos.FakestoreProductDto;
+import com.productcatalogservice.exceptions.ProductNotExistException;
+import com.productcatalogservice.models.Product;
+
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
@@ -21,24 +22,12 @@ import java.util.List;
 @Service
 public class FakestoreProductService implements IProductService {
 
-//    public <T> ResponseEntity<T> putForEntity(String url, @Nullable Object request, Class<T> responseType, Object... uriVariables) throws RestClientException {
-//        RequestCallback requestCallback = restTemplate.httpEntityCallback(request, responseType);
-//        ResponseExtractor<ResponseEntity<T>> responseExtractor = restTemplate.responseEntityExtractor(responseType);
-//        return restTemplate.execute(url, HttpMethod.PUT, requestCallback, responseExtractor, uriVariables);
-//    }
-
-//    @Autowired
-//    private RestTemplate restTemplate;
-
     @Autowired
     private FakestoreAPIClient fakestoreAPIClient;
 
     @Override
     public List<Product> getAllProducts() {
-        //call fakestore apis
-        /*
-        /products , GET
-         */
+        
         List<Product> products = new ArrayList<>();
 
         ResponseEntity<FakestoreProductDto[]> fakestoreProductDtos = fakestoreAPIClient.requestForEntity(
@@ -56,36 +45,6 @@ public class FakestoreProductService implements IProductService {
             return products;
         }
         return null;
-
-        /*
-        <T>
-        Type erasure
-        Generics is generally helpful at Compile time checks
-        List<String> vs List<Integer>
-
-        RunTime, Java erases the specific type (Type erasure)
-        List<String> just becomes List
-        List<FakestoreProductDto> also becomes List
-        Why??
-        List<T>
-        Array
-
-        raw Response from an api call
-         */
-
-        /*
-        HW
-        Type erasure in Collections library
-        List is part of collections?
-        <T>
-        List<T>
-         */
-        /*
-        Convert the array of fakestoreProductDtos to List of Products and return
-
-        HW
-         */
-
     }
 
     @Override
@@ -139,26 +98,16 @@ public class FakestoreProductService implements IProductService {
 
         return null;
     }
+
+	@Override
+	public Boolean deleteProductById(Long id) {
+		ResponseEntity<FakestoreProductDto> response = fakestoreAPIClient.requestForEntity(
+		    HttpMethod.DELETE, 
+		    "https://fakestoreapi.com/products/{id}",
+		    null,
+		    FakestoreProductDto.class, 
+		    id
+				);
+		return response.getBody()!=null && response.getStatusCode().is2xxSuccessful();
+	}
 }
-/*
-Compile and runtime
-
-Compile time exceptions are inherited from Exceptions class
-Runtime exceptions are inherited from RuntimeException class
-
-Implement replaceProduct()
-Theory:-
-1. What is the difference between PUT and PATCH HTTP methods?
-
-
-replace / PUT: It is used for Replacing a resource completely.
-    If you send an object, the old one is entirely removed and replaced by the new one.
-update / PATCH: It is used for Partial Updates.
-    For example, if you only want to change the price of a product but keep the name and description same, you use PATCH.
-
-
-
-Exception Handling
-Local handling vs Controller advice
-
- */

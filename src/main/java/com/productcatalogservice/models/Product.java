@@ -1,14 +1,20 @@
-package com.umang.productcatalogservice2704.models;
+package com.productcatalogservice.models;
 
-import com.umang.productcatalogservice2704.dtos.CategoryDTO;
-import com.umang.productcatalogservice2704.dtos.FakestoreProductDto;
-import com.umang.productcatalogservice2704.dtos.ProductDTO;
+import com.productcatalogservice.dtos.CategoryDTO;
+import com.productcatalogservice.dtos.FakestoreProductDto;
+import com.productcatalogservice.dtos.ProductDTO;
 
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Entity;
+import jakarta.persistence.ManyToOne;
+
+@Entity
 public class Product extends BaseModel{
     private String name;
     private String description;
     private Double price;
     private String imageUrl;
+    @ManyToOne(cascade = CascadeType.PERSIST)
     private Category category;
 
     public ProductDTO toProductDto(){

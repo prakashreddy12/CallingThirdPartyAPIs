@@ -1,7 +1,7 @@
-package com.umang.productcatalogservice2704.dtos;
+package com.productcatalogservice.dtos;
 
-import com.umang.productcatalogservice2704.models.Category;
-import com.umang.productcatalogservice2704.models.Product;
+import com.productcatalogservice.models.Category;
+import com.productcatalogservice.models.Product;
 
 public class FakestoreProductDto {
     private Long id;

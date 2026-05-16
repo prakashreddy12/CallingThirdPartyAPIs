@@ -1,4 +1,4 @@
-package com.umang.productcatalogservice2704.clients;
+package com.productcatalogservice.clients;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;

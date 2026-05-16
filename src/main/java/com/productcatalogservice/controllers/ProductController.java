@@ -1,14 +1,15 @@
-package com.umang.productcatalogservice2704.controllers;
+package com.productcatalogservice.controllers;
 
 
-import com.umang.productcatalogservice2704.dtos.ProductDTO;
-import com.umang.productcatalogservice2704.exceptions.ProductNotExistException;
-import com.umang.productcatalogservice2704.models.Product;
-import com.umang.productcatalogservice2704.services.IProductService;
+import com.productcatalogservice.dtos.ProductDTO;
+import com.productcatalogservice.exceptions.ProductNotExistException;
+import com.productcatalogservice.models.Product;
+import com.productcatalogservice.services.IProductService;
 
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -29,6 +30,7 @@ public class ProductController {
      */
 
     @Autowired
+    @Qualifier("storageProductService")
     private IProductService productService;
 
 
@@ -61,47 +63,6 @@ public class ProductController {
     public ProductDTO createProduct(@RequestBody ProductDTO product){
         return null;
     }
-    /*
-    "name":
-    "description":
-    "price":
-    "imageUrl":
-
-    DTOs vs Models
-
-    API contract
-    /endpoint
-    /http method
-    request : { "name" : , "Description" : }
-    response: {}
-     */
-
-    /*
-    Replace product API
-    Earlier product with id 1 was:-
-    {
-    "name": "Old Product Name",
-    "description": "Old Product Description",
-    "price": 49.99,
-    "imageUrl": "https://example.com/old-product-image.jpg",
-    }
-    /products/1
-    {
-    "name": "New Product Name",
-    "description": "New Product Description",
-    "price": 99.99,
-    "imageUrl": "https://example.com/new-product-image.jpg",
-    }
-
-    so the product with id 1 becomes
-    {
-    "name": "New Product Name",
-    "description": "New Product Description",
-    "price": 99.99,
-    "imageUrl": "https://example.com/new-product-image.jpg",
-    }
-
-     */
     @PutMapping("/products/{id}")
     public ProductDTO replaceProduct(@PathVariable("id") Long productId,
                                      @RequestBody ProductDTO productDTO) {
@@ -118,15 +79,6 @@ public class ProductController {
 
         return response.toProductDto();
 
-        //A --> B it's better to write the mapper inside A
-        //Since inside A, you'll have access to this keyword
-        //A.toB() method can access all the properties of A and map it to B
-
     }
-    /*
-    Frontend app calls the apis hosted in backend app
-     */
-
-    //Local exception handlers
 
 }

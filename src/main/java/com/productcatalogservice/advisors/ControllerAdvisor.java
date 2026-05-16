@@ -1,11 +1,12 @@
-package com.umang.productcatalogservice2704.advisors;
+package com.productcatalogservice.advisors;
 
-import com.umang.productcatalogservice2704.exceptions.ProductNotExistException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import com.productcatalogservice.exceptions.ProductNotExistException;
 
 @RestControllerAdvice
 public class ControllerAdvisor {

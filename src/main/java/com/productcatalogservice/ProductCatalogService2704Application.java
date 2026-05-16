@@ -1,4 +1,4 @@
-package com.umang.productcatalogservice2704;
+package com.productcatalogservice;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

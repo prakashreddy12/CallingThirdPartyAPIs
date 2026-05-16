@@ -1,11 +1,8 @@
-package com.umang.productcatalogservice2704.models;
+package com.productcatalogservice.dtos;
 
-import java.util.List;
-
-public class Category extends BaseModel{
+public class CategoryDTO {
     private String name;
     private String description;
-    private List<Product> products;
 
     public String getName() {
         return name;
@@ -21,13 +18,5 @@ public class Category extends BaseModel{
 
     public void setDescription(String description) {
         this.description = description;
-    }
-
-    public List<Product> getProducts() {
-        return products;
-    }
-
-    public void setProducts(List<Product> products) {
-        this.products = products;
     }
 }
