@@ -1,0 +1,270 @@
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                    KAFKA PRODUCER & CONSUMER QUICK REFERENCE                    ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ PART 1: SETUP CHECKLIST                                                         │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+✓ PRODUCER SETUP (UserAuthService)
+  ├─ ✅ pom.xml: Added spring-kafka (v4.0.6) + jackson-databind
+  ├─ ✅ application.properties: Kafka bootstrap config
+  ├─ ✅ config/KafkaConfig.java: Creates ProducerFactory & KafkaTemplate beans
+  ├─ ✅ service/KafkaProducerService.java: sendUserSignup(User) method
+  └─ ✅ service/AuthService.java: Calls kafkaProducerService.sendUserSignup(user)
+
+✓ CONSUMER SETUP (ProductService04-05)
+  ├─ ✅ pom.xml: Added spring-kafka + jackson-databind
+  ├─ ✅ application.properties: Kafka consumer config
+  ├─ ✅ events/UserSignupEvent.java: Event DTO with id, name, email, roles
+  ├─ ✅ configurations/KafkaConsumerConfig.java: ConsumerFactory & Listener beans
+  └─ ✅ services/UserSignupConsumer.java: @KafkaListener method
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ PART 2: KEY FILES & CONFIGURATIONS                                              │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+PRODUCER CONFIG (UserAuthService/application.properties):
+───────────────────────────────────────────────────────────
+spring.kafka.bootstrap-servers=localhost:9092
+spring.kafka.producer.key-serializer=org.apache.kafka.common.serialization.StringSerializer
+spring.kafka.producer.value-serializer=org.springframework.kafka.support.serializer.JsonSerializer
+app.kafka.topic.user-signup=user-signups
+
+
+CONSUMER CONFIG (ProductService04-05/application.properties):
+──────────────────────────────────────────────────────────────
+spring.kafka.bootstrap-servers=localhost:9092
+spring.kafka.consumer.group-id=product-service-group
+spring.kafka.consumer.key-deserializer=org.apache.kafka.common.serialization.StringDeserializer
+spring.kafka.consumer.value-deserializer=org.springframework.kafka.support.serializer.JsonDeserializer
+spring.kafka.consumer.properties.spring.json.trusted.packages=*
+spring.kafka.consumer.properties.spring.json.type.mapping=userSignup:com.productcatalogservice.events.UserSignupEvent
+app.kafka.topic.user-signup=user-signups
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ PART 3: CODE SNIPPETS                                                           │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+PRODUCER: Send Message (KafkaProducerService.java)
+─────────────────────────────────────────────────────
+@Service
+public class KafkaProducerService {
+    @Autowired
+    private KafkaTemplate<String, Object> kafkaTemplate;
+
+    @Value("${app.kafka.topic.user-signup}")
+    private String userSignupTopic;
+
+    public void sendUserSignup(User user) {
+        String key = user.getId() == null ? null : user.getId().toString();
+        kafkaTemplate.send(userSignupTopic, key, user);
+        System.out.println("Sent to Kafka: " + user.getEmail());
+    }
+}
+
+INTEGRATION: Call Producer (AuthService.java)
+──────────────────────────────────────────────
+@Override
+public User signup(String name, String email, String password) {
+    // ... validation and user creation ...
+    User saved = userRepo.save(user);
+    
+    try {
+        kafkaProducerService.sendUserSignup(saved);  // ← Publish event
+    } catch (Exception e) {
+        System.err.println("Kafka error: " + e.getMessage());
+    }
+    
+    return saved;
+}
+
+CONSUMER: Receive & Process Message (UserSignupConsumer.java)
+──────────────────────────────────────────────────────────────
+@Service
+public class UserSignupConsumer {
+    
+    @KafkaListener(
+        topics = "${app.kafka.topic.user-signup}",
+        groupId = "${spring.kafka.consumer.group-id}",
+        containerFactory = "kafkaListenerContainerFactory"
+    )
+    public void handleUserSignup(UserSignupEvent event) {
+        System.out.println("📨 Received event: " + event.getEmail());
+        
+        // Your business logic here:
+        // - Create user profile
+        // - Initialize preferences
+        // - Send welcome email
+        // - Update inventory
+        
+        processUserSignupEvent(event);
+    }
+    
+    private void processUserSignupEvent(UserSignupEvent event) {
+        Long userId = event.getId();
+        String email = event.getEmail();
+        // Implementation...
+    }
+}
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ PART 4: KAFKA COMMANDS (Windows)                                                │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+CREATE TOPIC:
+─────────────
+kafka\bin\windows\kafka-topics.bat --create --bootstrap-server localhost:9092 --topic user-signups --partitions 3 --replication-factor 1
+
+LIST TOPICS:
+────────────
+kafka\bin\windows\kafka-topics.bat --list --bootstrap-server localhost:9092
+
+VIEW MESSAGES:
+──────────────
+kafka\bin\windows\kafka-console-consumer.bat --bootstrap-server localhost:9092 --topic user-signups --from-beginning
+
+CONSUMER GROUPS:
+────────────────
+kafka\bin\windows\kafka-consumer-groups.bat --list --bootstrap-server localhost:9092
+kafka\bin\windows\kafka-consumer-groups.bat --describe --bootstrap-server localhost:9092 --group product-service-group
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ PART 5: RUNNING THE SYSTEM                                                      │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+STEP 1: Start Kafka (if not running)
+─────────────────────────────────────
+# Windows - Run in Administrator mode
+cd kafka
+.\bin\windows\zookeeper-server-start.bat config\zookeeper.properties
+# In another terminal:
+.\bin\windows\kafka-server-start.bat config\server.properties
+
+STEP 2: Start UserAuthService (Producer)
+──────────────────────────────────────────
+cd UserAuthService
+mvn clean install
+mvn spring-boot:run
+# Runs on default port (usually 8080)
+
+STEP 3: Start ProductService (Consumer)
+────────────────────────────────────────
+cd ProductService04-05
+mvn clean install
+mvn spring-boot:run
+# Runs on default port (usually 8081 or 8080)
+
+STEP 4: Test by Creating User
+──────────────────────────────
+curl -X POST http://localhost:8080/api/auth/signup \
+  -H "Content-Type: application/json" \
+  -d '{"name":"John Doe","email":"john@example.com","password":"Pass123"}'
+
+EXPECTED RESULT:
+✓ UserAuthService: User created in DB, event sent to Kafka
+✓ ProductService Console: "Received User Signup Event from Kafka"
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ PART 6: MESSAGE FLOW DIAGRAM                                                    │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+CLIENT
+  │
+  └─► POST /api/auth/signup
+        │
+        └─► AuthController
+              │
+              └─► AuthService.signup()
+                    │
+                    ├─► Save to DB
+                    │
+                    └─► KafkaProducerService.sendUserSignup(user)
+                          │
+                          └─► KafkaTemplate.send("user-signups", userId, user)
+                                │
+                                └─► KAFKA BROKER
+                                      │
+                                      └─► Topic: "user-signups"
+                                            │
+                                            ├─► Partition 0
+                                            ├─► Partition 1
+                                            └─► Partition 2
+                                                  │
+                                                  └─► ProductService Consumer
+                                                        │
+                                                        └─► UserSignupConsumer
+                                                              │
+                                                              └─► @KafkaListener
+                                                                    │
+                                                                    └─► handleUserSignup()
+                                                                          │
+                                                                          └─► Process Event
+
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ PART 7: TROUBLESHOOTING                                                         │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+PROBLEM: Consumer not receiving messages
+SOLUTION:
+  ✓ Verify bootstrap-servers: localhost:9092
+  ✓ Verify topic name matches in both services
+  ✓ Check consumer group exists: kafka-consumer-groups --list
+  ✓ Check lag: kafka-consumer-groups --describe --group product-service-group
+  ✓ Reset offset if needed: kafka-consumer-groups --reset-offsets --to-earliest
+
+PROBLEM: Message serialization/deserialization error
+SOLUTION:
+  ✓ Ensure UserSignupEvent has all fields in User model
+  ✓ Add: spring.kafka.consumer.properties.spring.json.trusted.packages=*
+  ✓ Check JSON property names match getter/setter names
+  ✓ Verify jackson-databind is in dependencies
+
+PROBLEM: Connection refused (localhost:9092)
+SOLUTION:
+  ✓ Start Kafka: .\bin\windows\kafka-server-start.bat config\server.properties
+  ✓ Verify port: netstat -ano | findstr :9092
+  ✓ Check firewall settings
+
+PROBLEM: Duplicate message processing
+SOLUTION:
+  ✓ Implement idempotency check in consumer:
+    if (alreadyProcessed(event.getId())) return;
+  ✓ Use database unique constraints
+  ✓ Enable exactly-once semantics: spring.kafka.producer.acks=all
+
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│ PART 8: SCALING STRATEGIES                                                      │
+└─────────────────────────────────────────────────────────────────────────────────┘
+
+1. MULTIPLE CONSUMERS (Same Service)
+   ─────────────────────────────────
+   @KafkaListener(..., groupId = "product-service-group")
+   // Multiple instances with same groupId consume different partitions
+   // Set concurrency: factory.setConcurrency(3);
+
+2. MULTIPLE CONSUMER GROUPS (Different Services)
+   ──────────────────────────────────────────────
+   ProductService:  groupId = "product-service-group"
+   PaymentService:  groupId = "payment-service-group"
+   AnalyticsService: groupId = "analytics-service-group"
+   // Each group reads all messages independently
+
+3. PERFORMANCE TUNING
+   ──────────────────
+   # Producer:
+   spring.kafka.producer.batch-size=16384
+   spring.kafka.producer.linger-ms=10
+   spring.kafka.producer.compression-type=snappy
+   
+   # Consumer:
+   spring.kafka.listener.concurrency=10
+   spring.kafka.consumer.max-poll-records=100
+
+═══════════════════════════════════════════════════════════════════════════════════
+
+VERSION: 1.0 | DATE: June 18, 2026
+For detailed guide, see: KAFKA_CONSUMER_GUIDE.md
+
+═══════════════════════════════════════════════════════════════════════════════════
